@@ -6451,7 +6451,7 @@ html.pe-mapview #subject-list, html.pe-mapview #chapter-list{display:none}
             const n = q.targets.length;
             let bank = q.targets.map((t, k) => k);
             do { shuffleArray(bank); } while (n > 1 && bank.every((v, k) => v === k));
-            q._bank = bank; q._fill = Array(n).fill(null); q._act = null; q._sel = null;
+            q._bank = bank; q._fill = Array(n).fill(null); q._act = null; q._sel = null; q._view = null;
             const box = $('options-container');
             box.innerHTML = `
                 <div class="text-sm font-bold text-gray-500">先點縣市名稱，再點地圖上橘色圈起來的代號（也可以直接把名稱拖到代號上）；點已放好的名稱可以收回。</div>
@@ -6471,60 +6471,94 @@ html.pe-mapview #subject-list, html.pe-mapview #chapter-list{display:none}
             q._fill[k] = w; q._sel = null; q._act = null;
             drawMapFill(q);
         }
+        // 地圖視窗：只放大到題目用到的區域（最多約 2.2 倍），代號擠在一起時比較好點、好拖
+        function mfView(q) {
+            const { W, H, R } = TW_MAP, xs = [], ys = [];
+            R.filter(r => q.targets.includes(r[0])).forEach(r => {
+                xs.push(r[4]); ys.push(r[5]);
+                if (r[6] !== null) { xs.push(r[6]); ys.push(r[7]); }
+                if (r[8]) { const [x, y, w, h] = r[8]; xs.push(x, x + w); ys.push(y, y + h); }
+            });
+            const AR = W / H, x0 = Math.min(...xs) - 80, x1 = Math.max(...xs) + 80, y0 = Math.min(...ys) - 60, y1 = Math.max(...ys) + 60;
+            const h = Math.min(H + 40, Math.max(y1 - y0, Math.max(x1 - x0, W / 2.2) * 0.75));   // 放大時不必維持直式比例，地圖比較不會太高
+            const w = Math.min(W + 40, Math.max(x1 - x0, W / 2.2, h * AR));
+            const vx = Math.min(Math.max((x0 + x1) / 2 - w / 2, -40), W + 40 - w), vy = Math.min(Math.max((y0 + y1) / 2 - h / 2, -20), H + 20 - h);
+            return { vx, vy, w, h };
+        }
         function drawMapFill(q, result) {
-            const { W, H, R } = TW_MAP;
-            let s = twMap({ labels: false, legend: true }).replace(/<text x="[^"]+" y="[^"]+" class="map-note"[\s\S]*?<\/text><\/svg>$/, '');
-            // 名稱標籤排版：先試代號右邊／左邊，擋到別的代號或標籤就上下錯開，並畫細線連回代號
-            const pos = {}, boxes = [], circ = R.map(r => q.targets.includes(r[0]) ? [r[4] - 16, r[5] - 16, 32, 32] : [r[4] - 10, r[5] - 10, 20, 20]);   // 也避開淡色代號
-            const hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
-            R.filter(r => q.targets.includes(r[0])).sort((a, b) => a[5] - b[5]).forEach(r => {
-                const k = q.targets.indexOf(r[0]), w = q._fill[k], ok = result ? w === k : null;
+            const { W, H, R } = TW_MAP, box = $('mf-map');
+            if (!q._view) q._view = mfView(q);
+            const V = q._view, boost = box.clientWidth && box.clientWidth < 420 ? 1.2 : 1, u = V.w / W * boost;   // u：代號、字的大小比例（放大地圖時代號維持原本大小）
+            const f = v => +v.toFixed(1);
+            let s = twMap({ labels: false, legend: V.w > W * 0.9 }).replace(/<text x="[^"]+" y="[^"]+" class="map-note"[\s\S]*?<\/text><\/svg>$/, '')
+                .replace(/viewBox="[^"]+"/, `viewBox="${f(V.vx)} ${f(V.vy)} ${f(V.w)} ${f(V.h)}"`).replace('max-width:460px', 'max-width:560px')
+                .replace(/(<svg[^>]*>)/, `$1<rect x="-600" y="-600" width="1700" height="1800" fill="var(--sea)"/>`);
+            const inView = (x, y) => x > V.vx && x < V.vx + V.w && y > V.vy && y < V.vy + V.h;
+            // 1) 代號位置：彼此太近就推開，再用細線連回縣市
+            const T = R.filter(r => q.targets.includes(r[0])).map(r => ({ k: q.targets.indexOf(r[0]), L: r[1], ox: r[4], oy: r[5], x: r[4], y: r[5], ax: r[6] !== null ? r[6] : r[4], ay: r[6] !== null ? r[7] : r[5] }));
+            const D = 42 * u, mg = 20 * u;
+            for (let it = 0; it < 120; it++) {
+                for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
+                    const a = T[i], b = T[j]; let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+                    if (d >= D) continue;
+                    if (d < 0.01) { dx = 1; dy = 0.3; d = 1.04; }
+                    const m = (D - d) / 2 + 0.1; a.x -= dx / d * m; a.y -= dy / d * m; b.x += dx / d * m; b.y += dy / d * m;
+                }
+                T.forEach(t => { t.x = Math.min(Math.max(t.x, V.vx + mg), V.vx + V.w - mg); t.y = Math.min(Math.max(t.y, V.vy + mg), V.vy + V.h - mg); });
+            }
+            // 2) 名稱標籤：先試代號右邊／左邊，擋到別的代號或標籤就上下錯開
+            const pos = {}, boxes = [], hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+            const obs = T.map(t => [t.x - 17 * u, t.y - 17 * u, 34 * u, 34 * u]).concat(R.filter(r => !q.targets.includes(r[0]) && inView(r[4], r[5])).map(r => [r[4] - 10 * u, r[5] - 10 * u, 20 * u, 20 * u]));
+            const LH = 24 * u;
+            [...T].sort((a, b) => a.y - b.y).forEach(t => {
+                const w = q._fill[t.k], ok = result ? w === t.k : null;
                 if (w === null && ok !== false) return;
-                const txt = (w !== null ? q.blanks[w] : '') + (ok === false ? ' →' + q.blanks[k] : ''), wpx = txt.length * 15 + 12, lx = r[4], ly = r[5];
-                const sides = lx < 330 ? ['L', 'R'] : ['R', 'L'];
+                const txt = (w !== null ? q.blanks[w] : '') + (ok === false ? ' →' + q.blanks[t.k] : ''), wpx = (txt.length * 15 + 12) * u;
+                const sides = t.x < V.vx + V.w * 0.6 ? ['L', 'R'] : ['R', 'L'];
                 let best = null;
-                for (const dy of [0, -28, 28, -56, 56, -84, 84, -112, 112]) {
+                for (const dy of [0, -1, 1, -2, 2, -3, 3, -4, 4]) {
                     for (const sd of sides) {
-                        const x = sd === 'R' ? lx + 19 : lx - 19 - wpx, y = ly - 12 + dy, bx = [x, y, wpx, 24];
-                        if (x < 2 || x + wpx > W - 2 || y < 2 || y + 24 > H - 2) continue;
-                        if (boxes.some(o => hit(o, bx)) || circ.some(o => hit(o, bx))) continue;
+                        const x = sd === 'R' ? t.x + 19 * u : t.x - 19 * u - wpx, y = t.y - LH / 2 + dy * 28 * u, bx = [x, y, wpx, LH];
+                        if (x < V.vx + 2 * u || x + wpx > V.vx + V.w - 2 * u || y < V.vy + 2 * u || y + LH > V.vy + V.h - 2 * u) continue;
+                        if (boxes.some(o => hit(o, bx)) || obs.some(o => hit(o, bx))) continue;
                         best = { x, y, wpx, sd, dy }; break;
                     }
                     if (best) break;
                 }
-                if (!best) best = { x: lx < 330 ? lx - 19 - wpx : lx + 19, y: ly - 12, wpx, sd: lx < 330 ? 'L' : 'R', dy: 0 };
-                boxes.push([best.x, best.y, best.wpx, 24]); pos[k] = best;
+                if (!best) best = { x: sides[0] === 'R' ? t.x + 19 * u : t.x - 19 * u - wpx, y: t.y - LH / 2, wpx, sd: sides[0], dy: 0 };
+                boxes.push([best.x, best.y, best.wpx, LH]); pos[t.k] = best;
             });
-            let lines = '';
-            R.forEach(r => {
-                const [name, L, , , lx, ly, px, py] = r;
-                const k = q.targets.indexOf(name);
-                if (k < 0) { s += `<g opacity=".35"><circle cx="${lx}" cy="${ly}" r="10" fill="#1f2937"/><text x="${lx}" y="${ly + 5}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${L}</text></g>`; return; }
-                if (px !== null) s += `<line x1="${px}" y1="${py}" x2="${lx}" y2="${ly}" stroke="#333" stroke-width="1"/><circle cx="${px}" cy="${py}" r="2" fill="#333"/>`;
-                const w = q._fill[k], ok = result ? w === k : null, act = !result && q._act === k;
-                const ring = ok === true ? '#10b981' : ok === false ? '#f43f5e' : act ? '#f97316' : '#fb923c';
-                s += `<g data-tk="${k}" style="cursor:pointer"><circle cx="${lx}" cy="${ly}" r="22" fill="transparent"/><circle cx="${lx}" cy="${ly}" r="15" fill="${act ? '#fff7ed' : '#fff'}" stroke="${ring}" stroke-width="${act ? 5 : 3.5}"/><text x="${lx}" y="${ly + 6}" text-anchor="middle" font-size="16" font-weight="900" fill="#1f2937">${L}</text>`;
-                const P = pos[k];
+            // 3) 畫：淡色代號 → 連線 → 題目代號與名稱
+            R.forEach(r => { if (!q.targets.includes(r[0]) && inView(r[4], r[5])) s += `<g opacity=".35"><circle cx="${r[4]}" cy="${r[5]}" r="${f(10 * u)}" fill="#1f2937"/><text x="${r[4]}" y="${f(r[5] + 4.5 * u)}" text-anchor="middle" font-size="${f(13 * u)}" font-weight="700" fill="#fff">${r[1]}</text></g>`; });
+            T.forEach(t => {
+                if (Math.hypot(t.x - t.ax, t.y - t.ay) > 4 * u) s += `<line x1="${f(t.ax)}" y1="${f(t.ay)}" x2="${f(t.x)}" y2="${f(t.y)}" stroke="#333" stroke-width="${f(1.2 * u)}"/><circle cx="${f(t.ax)}" cy="${f(t.ay)}" r="${f(2.5 * u)}" fill="#333"/>`;
+            });
+            T.forEach(t => {
+                const w = q._fill[t.k], ok = result ? w === t.k : null, act = !result && q._act === t.k;
+                const ring = ok === true ? '#10b981' : ok === false ? '#f43f5e' : act ? '#f97316' : '#fb923c', P = pos[t.k];
+                if (P && P.dy) s += `<line x1="${f(t.x)}" y1="${f(t.y)}" x2="${f(P.sd === 'R' ? P.x : P.x + P.wpx)}" y2="${f(P.y + LH / 2)}" stroke="${ring}" stroke-width="${f(1.5 * u)}" stroke-dasharray="${f(3 * u)} ${f(2 * u)}"/>`;
+            });
+            T.forEach(t => {
+                const w = q._fill[t.k], ok = result ? w === t.k : null, act = !result && q._act === t.k;
+                const ring = ok === true ? '#10b981' : ok === false ? '#f43f5e' : act ? '#f97316' : '#fb923c', P = pos[t.k];
+                s += `<g data-tk="${t.k}" style="cursor:pointer"><circle class="mf-dot" cx="${f(t.x)}" cy="${f(t.y)}" r="${f(21 * u)}" fill="transparent"/><circle cx="${f(t.x)}" cy="${f(t.y)}" r="${f(15 * u)}" fill="${act ? '#fff7ed' : '#fff'}" stroke="${ring}" stroke-width="${f((act ? 5 : 3.5) * u)}"/><text x="${f(t.x)}" y="${f(t.y + 6 * u)}" text-anchor="middle" font-size="${f(16 * u)}" font-weight="900" fill="#1f2937">${t.L}</text>`;
                 if (P) {
-                    const label = w !== null ? q.blanks[w] : '';
-                    const extra = ok === false ? `→${q.blanks[k]}` : '';
-                    const ex = P.sd === 'R' ? P.x : P.x + P.wpx;
-                    if (P.dy) lines += `<line x1="${lx}" y1="${ly}" x2="${ex}" y2="${P.y + 12}" stroke="${ring}" stroke-width="1.5" stroke-dasharray="3 2"/>`;
-                    s += `<rect x="${P.x}" y="${P.y}" width="${P.wpx}" height="24" rx="6" fill="${ok === true ? '#d1fae5' : ok === false ? '#ffe4e6' : '#fff'}" stroke="${ring}" stroke-width="1.5"/>`;
-                    s += `<text x="${P.x + 6}" y="${P.y + 18}" font-size="15" font-weight="700" fill="${ok === false ? '#be123c' : '#1f2937'}">${label}${extra ? `<tspan fill="#047857" font-size="13"> ${extra}</tspan>` : ''}</text>`;
+                    const label = w !== null ? q.blanks[w] : '', extra = ok === false ? `→${q.blanks[t.k]}` : '';
+                    s += `<rect x="${f(P.x)}" y="${f(P.y)}" width="${f(P.wpx)}" height="${f(LH)}" rx="${f(6 * u)}" fill="${ok === true ? '#d1fae5' : ok === false ? '#ffe4e6' : '#fff'}" stroke="${ring}" stroke-width="${f(1.5 * u)}"/>`;
+                    s += `<text x="${f(P.x + 6 * u)}" y="${f(P.y + 18 * u)}" font-size="${f(15 * u)}" font-weight="700" fill="${ok === false ? '#be123c' : '#1f2937'}">${label}${extra ? `<tspan fill="#047857" font-size="${f(13 * u)}"> ${extra}</tspan>` : ''}</text>`;
                 }
                 s += '</g>';
             });
-            const cut = s.indexOf('<g data-tk=');
-            if (cut >= 0 && lines) s = s.slice(0, cut) + lines + s.slice(cut);
-            $('mf-map').innerHTML = s + '</svg>';
-            $('mf-map').querySelectorAll('[data-tk]').forEach(g => g.onclick = () => {
+            box.innerHTML = s + '</svg>';
+            // 點地圖：點到代號或名稱就算；沒點準時，找手指附近 34px 內最近的代號
+            box.querySelector('svg').onclick = e => {
                 if (hasAnsweredCurrent) return;
-                const k = +g.dataset.tk;
+                const g = e.target.closest('[data-tk]'), k = g ? +g.dataset.tk : mfNear(e.clientX, e.clientY, 34);
+                if (k === null) return;
                 if (q._sel !== null) return mfPlace(q, k, q._sel);
                 if (q._fill[k] !== null) { q._fill[k] = null; q._act = k; return drawMapFill(q); }
                 q._act = q._act === k ? null : k; drawMapFill(q);
-            });
+            };
             const bank = $('mf-bank'); bank.innerHTML = '';
             q._bank.forEach(w => {
                 const used = q._fill.includes(w), sel = q._sel === w;
@@ -6551,7 +6585,8 @@ html.pe-mapview #subject-list, html.pe-mapview #chapter-list{display:none}
                         }
                         ghost.remove();
                         const el = document.elementFromPoint(ev.clientX, ev.clientY), g = el && el.closest('[data-tk]');
-                        if (g) mfPlace(q, +g.dataset.tk, w);
+                        const k = g ? +g.dataset.tk : mfNear(ev.clientX, ev.clientY, 48);   // 放在代號附近就算
+                        if (k !== null) mfPlace(q, k, w);
                     };
                     window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up);
                 };
@@ -6559,6 +6594,14 @@ html.pe-mapview #subject-list, html.pe-mapview #chapter-list{display:none}
             });
             const ok = $('mf-ok'), full = !q._fill.includes(null) && !hasAnsweredCurrent;
             ok.disabled = !full; ok.classList.toggle('opacity-40', !full);
+        }
+        function mfNear(x, y, lim) {
+            let best = null, bd = lim;
+            document.querySelectorAll('#mf-map .mf-dot').forEach(c => {
+                const r = c.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y);
+                if (d < bd) { bd = d; best = +c.parentNode.dataset.tk; }
+            });
+            return best;
         }
         function checkMapFill(q) {
             if (hasAnsweredCurrent || q._fill.includes(null)) return;
