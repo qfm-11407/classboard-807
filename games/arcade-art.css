@@ -1,0 +1,158 @@
+/* The same cover art serves the stand-alone lobby, board menu, and game dialogs. */
+[data-arcade="moving-dot"] { --cover: url("art/moving-dot.webp"); --accent: #ccf28c; }
+[data-arcade="mole-pop"] { --cover: url("art/mole-pop.webp"); --accent: #ffc187; }
+[data-arcade="spot-difference"] { --cover: url("art/spot-difference.webp"); --accent: #ffb265; }
+[data-arcade="memory-match"] { --cover: url("art/memory-match.webp"); --accent: #d6b5f9; }
+[data-arcade="balance-ball"] { --cover: url("art/balance-ball.webp"); --accent: #a6e7c8; }
+[data-arcade="light-maze"] { --cover: url("art/light-maze.webp"); --accent: #a8d7ff; }
+[data-arcade="bubble-connect"] { --cover: url("art/bubble-connect.webp"); --accent: #ffacc8; }
+[data-arcade="tic-tac-toe"] { --cover: url("art/tic-tac-toe.webp"); --accent: #a8d7ff; }
+[data-arcade="messages"] { --cover: url("art/messages.webp"); --accent: #f7d67f; }
+
+.arcade-menu {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.arcade-card {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  grid-template-areas: "cover title" "cover description";
+  grid-template-rows: 1fr 1fr;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  color: #faf7f2;
+  text-align: left;
+  border: 1px solid #c4dbdb38;
+  border-radius: 16px;
+  background: linear-gradient(125deg, #202f34, #141e25 78%);
+  box-shadow: 0 5px 16px #080e1533;
+  transition: border-color .18s, background-color .18s, translate .18s;
+  text-decoration: none;
+}
+.arcade-card:hover { border-color: var(--accent); translate: 0 -2px; }
+.arcade-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.arcade-card:active { translate: 0 0; }
+.arcade-card::before {
+  content: "";
+  grid-area: cover;
+  aspect-ratio: 1;
+  width: 100%;
+  display: block;
+  background: var(--cover) center / cover no-repeat #263238;
+  border-inline-end: 1px solid #ffffff25;
+}
+.arcade-card-title {
+  grid-area: title;
+  align-self: end;
+  margin: 10px 12px 4px;
+  color: var(--accent);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.arcade-card-description {
+  grid-area: description;
+  margin: 0 12px 10px;
+  color: #e1e8e5;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.arcade-lobby {
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 20% 0%, #2e4740, transparent 52%), #121a21;
+}
+.arcade-lobby .lobby-main { max-width: 1160px; padding-top: 34px; }
+.arcade-lobby h1 { margin: 29px 0 8px; font-size: clamp(32px, 5vw, 58px); letter-spacing: -.03em; }
+.arcade-lobby .intro { margin: 0 0 28px; }
+.arcade-lobby .lobby-note { margin-top: 22px; }
+
+#app-content-interaction .arcade-menu { width: min(100%, 1260px); gap: 16px; }
+#app-content-interaction .arcade-card { grid-template-columns: 134px minmax(0, 1fr); border-radius: 20px; }
+#app-content-interaction .arcade-card-title { font-size: 26px; margin-inline: 16px; }
+#app-content-interaction .arcade-card-description { font-size: 18px; margin-inline: 16px; }
+
+.game-page[data-arcade] .game-shell {
+  background: radial-gradient(ellipse at 7% -20%, color-mix(in srgb, var(--accent) 19%, transparent), transparent 56%), #111923;
+}
+.game-page[data-arcade] .scoreboard {
+  background: linear-gradient(125deg, #25323d, #17222e 74%);
+  border-color: #ffffff24;
+  box-shadow: 0 6px 18px #0003;
+}
+.game-page[data-arcade] .toolbar .quiet-button { border-color: #ffffff34; background: #26333f; }
+.game-page[data-arcade] .toolbar .quiet-button:enabled:hover { background: #364858; }
+.game-page[data-arcade] .arena,
+.game-page[data-arcade] .puzzle-stage { border-color: #ffffff26; box-shadow: inset 0 1px #ffffff0c; }
+.game-page[data-arcade] .overlay {
+  background: #17232efa;
+  grid-template-columns: minmax(0, 1fr);
+}
+.game-page[data-arcade] .primary-button {
+  color: #161c21;
+  background: var(--accent);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 52%, #111923);
+}
+.game-page[data-arcade] .primary-button:active { translate: 0 2px; }
+.game-page[data-arcade] .duration-options input:checked + span {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, #182431);
+}
+.game-page[data-arcade] .dialog .eyebrow,
+.game-page[data-arcade] .arena-label { display: none; }
+
+/* Add the artwork beside the controls when orientation and height allow it. */
+@media (min-width: 780px) and (min-height: 530px) {
+  .game-page[data-arcade] .overlay {
+    grid-template-columns: minmax(150px, 340px) minmax(340px, 520px);
+    justify-content: center;
+    gap: clamp(14px, 3vw, 42px);
+  }
+  .game-page[data-arcade] .overlay::before {
+    content: "";
+    width: min(100%, 39vh);
+    aspect-ratio: 1;
+    border-radius: 20px;
+    border: 1px solid #ffffff30;
+    background: var(--cover) center / cover no-repeat;
+    box-shadow: 0 12px 32px #070c14a0;
+    pointer-events: none;
+  }
+}
+.game-page[data-arcade="moving-dot"] .dot {
+  background: radial-gradient(circle at 34% 25%, #faffdf, var(--accent) 44%, #7fba47 82%);
+  box-shadow: inset 0 0 0 1px #ffffff7d, 0 0 26px #b8eb7290;
+}
+.game-page[data-arcade="memory-match"] .memory-board .puzzle-cell:not(.revealed) {
+  background: linear-gradient(145deg, #684c88, #2b233e 78%);
+  box-shadow: inset 0 0 0 2px #eedaff24;
+}
+.game-page[data-arcade="mole-pop"] .mole-hole::before {
+  background: #15110d;
+  box-shadow: 0 3px 0 3px #665040, inset 0 6px 5px #000a;
+}
+.game-page[data-arcade="tic-tac-toe"] .ox-table { background: linear-gradient(145deg, #23333f, #15212c); }
+
+@media (max-width: 880px) {
+  .arcade-lobby .arcade-card { grid-template-columns: 84px minmax(0, 1fr); }
+  .arcade-lobby .arcade-card-title { font-size: 18px; }
+}
+@media (max-width: 700px) {
+  .arcade-lobby .lobby-main { padding: 20px 16px 28px; }
+  .arcade-lobby .arcade-menu { gap: 9px; }
+  .arcade-lobby .arcade-card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "cover" "title" "description";
+    border-radius: 12px;
+  }
+  .arcade-lobby .arcade-card::before { border-inline-end: 0; }
+  .arcade-lobby .arcade-card-title { margin: 8px 6px 3px; font-size: clamp(13px, 3.6vw, 18px); }
+  .arcade-lobby .arcade-card-description { margin: 0 6px 8px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arcade-card { transition: none; }
+  .arcade-card:hover { translate: none; }
+}
