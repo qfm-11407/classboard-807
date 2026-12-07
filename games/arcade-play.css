@@ -1,0 +1,172 @@
+/* Recessed cabinets, acrylic pieces and glazed controls for active play. */
+[data-arcade="moving-dot"] { --cabinet:#172f22; --recess:#0b2015; }
+[data-arcade="mole-pop"] { --cabinet:#412921; --recess:#22140f; }
+[data-arcade="spot-difference"] { --cabinet:#3d2720; --recess:#231711; }
+[data-arcade="memory-match"] { --cabinet:#342540; --recess:#1f152e; }
+[data-arcade="balance-ball"] { --cabinet:#1f3f37; --recess:#102822; }
+[data-arcade="light-maze"] { --cabinet:#203958; --recess:#0c1c33; }
+[data-arcade="bubble-connect"] { --cabinet:#3c2942; --recess:#22182b; }
+[data-arcade="tic-tac-toe"] { --cabinet:#243a51; --recess:#0d1c2e; }
+
+.game-page[data-arcade] .scoreboard {
+  background: linear-gradient(160deg, color-mix(in srgb,var(--cabinet) 68%,#3c4144), var(--recess));
+  box-shadow: inset 0 1px #ffffff2c, 0 5px 0 #090f18;
+}
+.game-page[data-arcade] :is(.arena,.puzzle-stage) {
+  background: radial-gradient(ellipse at 42% 4%,var(--cabinet),transparent 90%), var(--recess);
+  border: 1px solid color-mix(in srgb,var(--accent) 34%,var(--recess));
+  box-shadow: inset 0 0 0 3px #0004, inset 0 1px #ffffff60, 0 4px 0 #080e18;
+}
+.game-page[data-arcade] :is(.toolbar .quiet-button,.balance-pad button,.table-mode,.table-reset) {
+  border-color: color-mix(in srgb,var(--accent) 37%,var(--recess));
+  background: linear-gradient(170deg, var(--cabinet), var(--recess));
+  box-shadow: inset 0 1px #ffffff21,0 2px #080e18;
+}
+.game-page[data-arcade] .game-rank-dialog {
+  background: linear-gradient(160deg,var(--cabinet),var(--recess));
+  border-color: color-mix(in srgb,var(--accent) 50%,var(--recess));
+}
+.game-page[data-arcade] .game-rank-number { color:var(--accent); }
+.game-page[data-arcade] .stage-note {
+  align-self: center;
+  max-width: calc(100% - 24px);
+  min-height: 0;
+  padding: 5px 14px;
+  border: 1px solid #ffffff27;
+  border-radius: 999px;
+  background: var(--recess);
+  color: #f7edf3;
+  line-height: 1.35;
+}
+.game-page[data-arcade] .stage-note:empty { visibility:hidden; }
+.game-page[data-arcade] .stage-note.stage-success { background:#194734; border-color:#8de8b0; color:#d6ffd8; }
+.game-page[data-arcade] :is(.puzzle-board,.ox-board) {
+  outline: 3px solid color-mix(in srgb,var(--accent) 27%,var(--cabinet));
+  box-shadow: 0 12px 25px #0008;
+  background: var(--recess);
+  border-radius: 12px;
+}
+.game-page[data-arcade] .stage-won .puzzle-board {
+  outline-color:#a8e5bd;
+  box-shadow:0 0 24px #a8e5bd70;
+}
+
+/* Reaction cabinets */
+.game-page[data-arcade="moving-dot"] .arena {
+  background-image: radial-gradient(ellipse at 50% 48%,#45804445,transparent 65%),
+    repeating-linear-gradient(0deg,#9ee59a15 0 1px,transparent 1px 31px),
+    repeating-linear-gradient(90deg,#9ee59a15 0 1px,transparent 1px 31px);
+  background-color: #10261b;
+}
+.game-page[data-arcade="moving-dot"] .dot {
+  background: radial-gradient(ellipse at 34% 24%,#f8ffe4 0 5%,#dcff9f 10%,transparent 24%),
+    radial-gradient(circle at 32% 30%,#c5ff6c,#519931 66%,#174622 84%,#b8ef76);
+  box-shadow: inset 0 0 0 1px #ffffffad, 0 0 20px #b8eb7270;
+}
+.game-page[data-arcade="moving-dot"] .dot-core {
+  background:#f0ffc5; opacity:.65; box-shadow:0 0 8px #f5ffd5;
+}
+.game-page[data-arcade="mole-pop"] .mole-arena {
+  background: radial-gradient(ellipse at 50% 20%,#71472c80,transparent 80%), #2a1b14;
+}
+.game-page[data-arcade] .mole-hole {
+  border-color:#b787644d;
+  background:radial-gradient(ellipse at 50% 82%,#89563399,transparent 75%),#2f1c1850;
+  box-shadow:inset 0 1px #ffdfba1f;
+}
+.game-page[data-arcade] .mole-hole::before {
+  background:#1d0d08;
+  box-shadow:0 3px 0 3px #795038,inset 0 7px 5px #000c;
+}
+.game-page[data-arcade] .mole-hole.up { border-color:#f4b376aa; }
+.game-page[data-arcade] .mole-hole.up.decoy { border-color:#ff8698; background:#a2344b50; }
+.game-page[data-arcade] .hole-number { color:#f6ddc493; }
+.game-page[data-arcade] .mole-character {
+  background: url("art/mole-sprite.webp") center bottom / contain no-repeat;
+}
+.game-page[data-arcade] .mole-character > * { visibility:hidden; }
+.game-page[data-arcade] .mole-hole.decoy .mole-character { filter:sepia(1) saturate(6) hue-rotate(305deg) brightness(.92); }
+
+/* Ceramic pattern keys and lavender cards */
+.game-page[data-arcade] .spot-board .puzzle-cell {
+  color:#ffe9bb;
+  border-color:#ffc4798a;
+  background:linear-gradient(150deg,#8c4926,#63301b 58%,#4c230f);
+  box-shadow:inset 0 1px 2px #ffe3ba8c,inset 0 -3px #30170e9c,0 2px #170e0a;
+}
+.game-page[data-arcade] .spot-board .puzzle-cell svg { filter:drop-shadow(0 2px 2px #3b1e0e); }
+.game-page[data-arcade] .spot-board .puzzle-cell.wrong { background:#752738; border-color:#ff8399; }
+.game-page[data-arcade] .memory-board .puzzle-cell:not(.revealed) {
+  color:#f3dcff;
+  background:linear-gradient(145deg,#a47abc,#614a7d 62%,#3c2a55);
+  border-color:#dbb6fab8;
+  box-shadow:inset 0 0 0 3px #ddb9fa28,inset 0 -4px #2f1d4670,0 4px #1b102c;
+  text-shadow:0 2px #463062,0 -1px #fff8;
+}
+.game-page[data-arcade] .memory-board .puzzle-cell.revealed {
+  background:linear-gradient(155deg,#fff4e9,#ead4c1); box-shadow:0 3px #513d43;
+}
+.game-page[data-arcade] .memory-board .puzzle-cell.matched {
+  background:linear-gradient(155deg,#39604e,#203c31); border-color:#9be8ae;
+}
+
+/* Optical bench and numbered glass bubbles */
+.game-page[data-arcade] .light-board .puzzle-cell { background:#17304e; border-color:#628cb649; }
+.game-page[data-arcade] .light-board .puzzle-cell.empty-cell { background:#0d233c; }
+.game-page[data-arcade] .light-board .puzzle-cell.split-cell { background:#19515c; }
+.game-page[data-arcade] .mirror-mark {
+  display:block; width:18%; height:79%; border-radius:4px; font-size:0;
+  background:linear-gradient(90deg,#477ba6,#d4f4ff 20%,#79b8da 48%,#245777 85%,#ddf9ff);
+  border:1px solid #d6f9ff;
+  box-shadow:0 0 8px #82d8ff66, 2px 2px #060d22;
+  rotate:var(--reflect-angle,34deg);
+  pointer-events:none;
+}
+.game-page[data-arcade] .mirror-mark[data-slope="reverse"] { --reflect-angle:-34deg; }
+.game-page[data-arcade] .light-board :is(.source-mark,.goal-mark) {
+  position:relative;
+  z-index:2;
+  line-height:1;
+  font-size:clamp(18px,3.6vw,40px);
+}
+.game-page[data-arcade] .source-mark { text-shadow:0 0 10px #ffe46ba0; }
+.game-page[data-arcade] .flow-board .puzzle-cell { background:#251a35; border-color:#f6bdff33; }
+.game-page[data-arcade] .flow-board .puzzle-cell.on-path {
+  background:color-mix(in srgb,var(--path-color) 17%,#251a35);
+}
+.game-page[data-arcade] .flow-end {
+  width:72%;
+  background:radial-gradient(circle at 32% 22%,#fff 0,transparent 17%),
+    radial-gradient(circle at 45% 32%,color-mix(in srgb,var(--path-color) 58%,white),var(--path-color) 55%,color-mix(in srgb,var(--path-color) 69%,#251a35));
+  box-shadow:inset 0 0 0 1px #fff9,inset 0 -2px #21152f60,0 2px 4px #100a1b85;
+  color:#1a1424;
+}
+.game-page[data-arcade] .flow-layer .flow-halo { opacity:.22; }
+.game-page[data-arcade] .flow-layer .flow-core { opacity:.5; }
+
+/* Jade maze and four OX trays */
+.game-page[data-arcade] .balance-arena svg { filter:drop-shadow(0 8px 7px #020b0ab0); }
+.game-page[data-arcade] .balance-pad button.pressed {
+  background:#315e47; border-color:#b6fad3; box-shadow:inset 0 2px 4px #071c15;
+}
+.game-page[data-arcade] .ox-table {
+  background:linear-gradient(145deg,color-mix(in srgb,var(--table-color) 16%,var(--cabinet)),var(--recess) 90%);
+  box-shadow:inset 0 0 0 3px #ffffff09,0 4px 0 #080f18;
+}
+.game-page[data-arcade] .ox-cell {
+  background:linear-gradient(145deg,#28435b,#111e31 70%);
+  box-shadow:inset 0 0 3px #0b1723,inset 0 -2px #597e9c50;
+}
+.game-page[data-arcade] .ox-cell[data-mark="O"] { color:#ffdfaf; }
+.game-page[data-arcade] .ox-cell[data-mark="X"] { color:#ffa198; }
+.game-page[data-arcade] .ox-cell svg {
+  filter:drop-shadow(0 -1px 0 #ffffffd9) drop-shadow(0 2px 0 #915c42) drop-shadow(0 3px 3px #000a);
+}
+.game-page[data-arcade] .ox-cell.winning { background:linear-gradient(145deg,#335b53,#16312d); border-color:#95edba; }
+.game-page[data-arcade] .ox-cell.fading { border-style:dashed; }
+.game-page[data-arcade] .ox-cell:hover:enabled { background:#385670; }
+
+@media (max-width:600px) {
+  .game-page[data-arcade] .stage-note { padding:4px 8px; }
+  .game-page[data-arcade] :is(.puzzle-board,.ox-board) { outline-width:2px; }
+}

@@ -173,7 +173,7 @@
     const {layout,mirrors} = light, result = light.trace(layout,mirrors), goals = layout.goals ?? [layout.goal];
     light.buttons.forEach((button,index) => {
       const star = goals.includes(index), lit = result.lit?.has(index);
-      button.innerHTML = index === layout.source ? '<span class="source-mark" aria-hidden="true">➜</span>' : star ? `<span class="goal-mark${lit ? ' lit-star' : ''}" aria-hidden="true">${layout.goals && !lit ? '☆' : '★'}</span>` : mirrors[index] ? `<span class="mirror-mark" aria-hidden="true">${mirrors[index]}</span>` : '';
+      button.innerHTML = index === layout.source ? '<span class="source-mark" aria-hidden="true">➜</span>' : star ? `<span class="goal-mark${lit ? ' lit-star' : ''}" aria-hidden="true">${layout.goals && !lit ? '☆' : '★'}</span>` : mirrors[index] ? `<span class="mirror-mark" data-slope="${mirrors[index] === '/' ? 'forward' : 'reverse'}" aria-hidden="true">${mirrors[index]}</span>` : '';
       button.setAttribute('aria-label',index === layout.source ? '光線起點' : star ? `星星目標${layout.goals ? (lit ? '，已點亮' : '，未點亮') : ''}` : mirrors[index] ? `${index === layout.splitter ? '分光鏡' : '鏡子'} ${index+1}，${mirrors[index] === '/' ? '右斜' : '左斜'}，點擊旋轉` : '空格');
     });
     light.beam.innerHTML = (result.paths || [result.points]).map((path,index) => `<polyline points="${path.map(([x,y]) => `${x*100},${y*100}`).join(' ')}" fill="none" stroke="${index ? '#8ff8ed' : '#ffde75'}" stroke-width="5" stroke-linejoin="round"/>`).join('');
@@ -190,7 +190,13 @@
       button.innerHTML = endpoint >= 0 ? `<span class="flow-end" aria-hidden="true">${endpoint+1}</span>` : '';
       button.setAttribute('aria-label',`第 ${Math.floor(index/flow.n)+1} 列第 ${index%flow.n+1} 欄，${endpoint >= 0 ? `第 ${endpoint+1} 組泡泡` : pathGroup >= 0 ? `第 ${pathGroup+1} 組路線` : '空格'}`);
     });
-    flow.lines.innerHTML = flow.paths.map((path,group) => `<polyline points="${path.map(index => `${(index%flow.n+.5)*100},${(Math.floor(index/flow.n)+.5)*100}`).join(' ')}" fill="none" stroke="${colors[group]}" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+    flow.lines.innerHTML = flow.paths.map((path,group) => {
+      const points = path.map(index => `${(index%flow.n+.5)*100},${(Math.floor(index/flow.n)+.5)*100}`).join(' ');
+      const shape = `points="${points}" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+      return `<polyline class="flow-halo" ${shape} stroke="${colors[group]}" stroke-width="36"/>`
+        + `<polyline ${shape} stroke="${colors[group]}" stroke-width="23"/>`
+        + `<polyline class="flow-core" ${shape} stroke="#fff" stroke-width="5"/>`;
+    }).join('');
     if (playMode === 'coop' && progress.connected > flow.connected) {
       flowPlayer = 3-flowPlayer;
       flow.group = -1;
@@ -264,7 +270,13 @@
     stars = new Set();
     const arena = document.createElement('div'); arena.className = 'balance-arena';
     arena.setAttribute('aria-label','觸控平台，按住並拖曳控制傾斜，放開煞車');
-    arena.innerHTML = `<svg id="balance-scene" viewBox="0 0 800 480" role="img" aria-label="平衡平台，避開黑洞，前往右上方旗子"><defs><radialGradient id="ball-fill" cx="30%" cy="25%"><stop stop-color="#fff"/><stop offset="1" stop-color="#65bddc"/></radialGradient></defs><rect x="5" y="5" width="790" height="470" rx="22" fill="#172e32" stroke="#85e9af66" stroke-width="8"/><path d="M50 60H750M50 140H750M50 220H750M50 300H750M50 380H750M140 40V440M260 40V440M380 40V440M500 40V440M620 40V440" stroke="#ffffff08"/>${course.walls.map(wall => `<rect x="${wall.x}" y="${wall.y}" width="${wall.w}" height="${wall.h}" rx="6" fill="#859b9d"/>`).join('')}${course.holes.map(hole => `<circle cx="${hole.x}" cy="${hole.y}" r="${19+level*2}" fill="#060d14" stroke="#ff839977" stroke-width="3"/>`).join('')}<circle cx="${course.goal.x}" cy="${course.goal.y}" r="30" fill="#85e9af22" stroke="#85e9af" stroke-width="3"/><text x="${course.goal.x}" y="${course.goal.y+8}" text-anchor="middle" font-size="25" fill="#85e9af">⚑</text><circle id="balance-ball" cx="${ball.x}" cy="${ball.y}" r="12" fill="url(#ball-fill)" stroke="#fff" stroke-width="2"/></svg>`;
+    arena.innerHTML = `<svg id="balance-scene" viewBox="0 0 800 480" role="img" aria-label="平衡平台，避開黑洞，前往右上方旗子"><defs><linearGradient id="tray-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#347563"/><stop offset=".54" stop-color="#1d544a"/><stop offset="1" stop-color="#153831"/>
+    </linearGradient><linearGradient id="jade-wall" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#c2f0bf"/><stop offset=".38" stop-color="#77bf92"/><stop offset="1" stop-color="#47806e"/>
+    </linearGradient><radialGradient id="hole-fill" cx="50%" cy="65%" r="65%">
+      <stop offset=".44" stop-color="#061310"/><stop offset="1" stop-color="#164f44"/>
+    </radialGradient><radialGradient id="ball-fill" cx="30%" cy="25%"><stop stop-color="#fff"/><stop offset=".50" stop-color="#c5dbdc"/><stop offset="1" stop-color="#2d5353"/></radialGradient></defs><rect x="5" y="5" width="790" height="470" rx="22" fill="url(#tray-fill)" stroke="#93d6a8" stroke-width="8"/><path d="M50 60H750M50 140H750M50 220H750M50 300H750M50 380H750M140 40V440M260 40V440M380 40V440M500 40V440M620 40V440" stroke="#eaffda22"/>${course.walls.map(wall => `<rect x="${wall.x}" y="${wall.y}" width="${wall.w}" height="${wall.h}" rx="6" fill="url(#jade-wall)" stroke="#c5f5bda0" stroke-width="2"/>`).join('')}${course.holes.map(hole => `<circle cx="${hole.x}" cy="${hole.y}" r="${19+level*2}" fill="url(#hole-fill)" stroke="#a6d8b29c" stroke-width="3"/>`).join('')}<circle cx="${course.goal.x}" cy="${course.goal.y}" r="30" fill="#85e9af22" stroke="#85e9af" stroke-width="3"/><text x="${course.goal.x}" y="${course.goal.y+8}" text-anchor="middle" font-size="28" fill="#ffe699">⚑</text><circle id="balance-ball" cx="${ball.x}" cy="${ball.y}" r="12" fill="url(#ball-fill)" stroke="#fff" stroke-width="2"/></svg>`;
     if (playMode === 'stars') arena.querySelector('#balance-ball').insertAdjacentHTML('beforebegin',rules.balanceStars[round].map(({x,y},index) =>
       `<text id="balance-star-${index}" x="${x}" y="${y}" dy=".35em" text-anchor="middle" font-size="32" fill="#ffe275" aria-hidden="true">★</text>`).join(''));
     const stick = document.createElement('div'); stick.className = 'tilt-stick'; stick.hidden = true; stick.setAttribute('aria-hidden','true');
